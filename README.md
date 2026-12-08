@@ -67,13 +67,15 @@ Aplikacja jest dedykowana społeczności szkolnej (uczniom oraz opiekunom pracow
 
 ## 5. Zagrożenia i zaimplementowane zabezpieczenia
 
+Szczegółowy raport z audytu bezpieczeństwa (obszary A–E, wdrożone zabezpieczenia, `npm audit` i sposób weryfikacji) znajduje się w pliku [SECURITY.md](./SECURITY.md).
+
 | Zagrożenie / Podatność | Opis ryzyka | Zastosowane zabezpieczenie w projekcie |
 | :--- | :--- | :--- |
 | **Przechowywanie haseł otwartym tekstem** | Wyciek bazy danych ujawnia hasła użytkowników. | **Haszowanie haseł (bcryptjs):** Hasła są solone i haszowane przed zapisaniem w bazie danych. Hasło otwartym tekstem nigdy nie opuszcza kontrolera auth. |
+| **Eskalacja uprawnień przy rejestracji** | Użytkownik mógłby założyć konto opiekuna bez zgody administratora. | **Blokada roli na backendzie i froncie:** Publiczna rejestracja wymusza rolę `student` i odrzuca próby podania wyższej roli (`403 Forbidden`). |
+| **Ataki brute-force i wyciek sekretu JWT** | Wielokrotne próby zgadywania hasła lub użycie jawnego klucza z repozytorium. | **Rate limiter logowania (`429`) i rotacja sekretu:** Blokada po 5 błędnych próbach logowania oraz przeniesienie `JWT_SECRET` do zmiennych środowiskowych (`.env.example`). |
 | **Nieautoryzowany dostęp do danych** | Użytkownik próbuje odwołać lub zmodyfikować rezerwację innego ucznia poprzez manipulację identyfikatorem w żądaniu (`IDOR`). | **Kontrola dostępu (Authorization & RBAC):** Serwer weryfikuje, czy zalogowany użytkownik (`req.user.id`) jest właścicielem danej rezerwacji lub posiada uprawnienia opiekuna pracowni. W przeciwnym razie zwracany jest błąd `403 Forbidden`. |
-| **Błędne dane w formularzu** | Przesłanie niepoprawnego przedziału czasowego rezerwacji (np. data końcowa wcześniejsza niż początkowa, rezerwacja w przeszłości). | **Walidacja dwuetapowa (Frontend + Backend):** Formularz blokuje błędne daty, a middleware `validateReservation` na backendzie weryfikuje poprawność logiczną dat i sprawdza konflikty terminów przed zapisem. |
-| **Atak XSS (Cross-Site Scripting)** | Wstrzyknięcie złośliwego kodu HTML/JS w polach tekstowych (np. cel rezerwacji, nazwa sprzętu). | **Sanityzacja danych:** Sanityzator wejścia usuwa znaczniki `<>` na backendzie, a React domyślnie escapuje wszelkie renderowane zmienne JSX (całkowity brak użycia `dangerouslySetInnerHTML`). |
-| **Nieautoryzowane operacje opiekuna** | Uczeń próbuje wywołać endpoint zatwierdzania rezerwacji lub dodawania sprzętu. | **Middleware `requireRole('caretaker')`:** Każda trasa administracyjna rygorystycznie sprawdza token JWT pod kątem roli użytkownika. |
+| **Błędne dane, XSS i Prototype Pollution** | Przesłanie niepoprawnych dat, złośliwego HTML/URL (`javascript:`) lub kluczy `__proto__`. | **Walidacja dwuetapowa i sanityzacja:** Walidacja dat, typów, `http(s)://` URL, usuwanie tagów `<>`, czyszczenie kluczy prototypowych oraz nagłówki bezpieczeństwa HTTP i ścisły CORS. |
 
 ---
 
@@ -159,8 +161,8 @@ EduGear/
    ```bash
    npm start
    ```
-   * *Alternatywnie w dwóch osobnych terminalach:*
-     * Terminal 1 (Serwer API): `npm run server` (działa na `http://localhost:5000`)
+   * *Alternatywnie w dwóch osobnych terminalach (zalecane także w Windows PowerShell/CMD):*
+     * Terminal 1 (Serwer API): `node server/index.js` (działa na `http://localhost:5002`)
      * Terminal 2 (Aplikacja React): `npm run dev` (działa na `http://localhost:5173`)
 
 4. **Otwórz aplikację w przeglądarce:**
