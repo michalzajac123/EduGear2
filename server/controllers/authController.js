@@ -17,7 +17,16 @@ const signUserToken = (user) =>
 
 export const register = async (req, res) => {
   try {
-    const { name, email, password, role = 'student' } = req.body;
+    const { name, email, password, role } = req.body;
+
+    // Defense in depth: public registration can never assign elevated roles
+    if (role && role !== 'student') {
+      return res.status(403).json({
+        success: false,
+        message: 'Odmowa dostępu: Publiczna rejestracja pozwala utworzyć wyłącznie konto ucznia.'
+      });
+    }
+
     const db = readDb();
 
     // Check if user already exists
@@ -38,7 +47,7 @@ export const register = async (req, res) => {
       name,
       email: email.toLowerCase(),
       password: hashedPassword,
-      role: role === 'caretaker' ? 'caretaker' : 'student',
+      role: 'student',
       createdAt: new Date().toISOString()
     };
 

@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useAuth } from '../context/AuthContext';
 import { useNotification } from '../context/NotificationContext';
-import { UserPlus, User, Mail, Lock, ShieldCheck, AlertCircle, Check } from 'lucide-react';
+import { UserPlus, User, Mail, Lock, ShieldCheck, AlertCircle } from 'lucide-react';
 
 export default function RegisterPage({ onNavigate }) {
   const { register } = useAuth();
@@ -41,10 +41,11 @@ export default function RegisterPage({ onNavigate }) {
       newErrors.email = 'Podaj poprawny format adresu e-mail.';
     }
 
+    const strongPasswordRegex = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d).{8,128}$/;
     if (!formData.password) {
       newErrors.password = 'Podaj hasło.';
-    } else if (formData.password.length < 6) {
-      newErrors.password = 'Hasło musi mieć co najmniej 6 znaków.';
+    } else if (!strongPasswordRegex.test(formData.password)) {
+      newErrors.password = 'Hasło musi mieć min. 8 znaków, małą i wielką literę oraz cyfrę.';
     }
 
     if (formData.password !== formData.confirmPassword) {
@@ -152,65 +153,31 @@ export default function RegisterPage({ onNavigate }) {
           </div>
 
           <div className="form-group">
-            <label className="form-label">Rola w systemie</label>
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.75rem' }}>
-              <label
-                style={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: '0.5rem',
-                  padding: '0.75rem',
-                  border: `2px solid ${formData.role === 'student' ? 'var(--primary)' : 'var(--border-color)'}`,
-                  borderRadius: 'var(--radius-md)',
-                  cursor: 'pointer',
-                  backgroundColor: formData.role === 'student' ? 'var(--primary-light)' : '#ffffff',
-                  fontSize: '0.875rem',
-                  fontWeight: 600
-                }}
-              >
-                <input
-                  type="radio"
-                  name="role"
-                  value="student"
-                  checked={formData.role === 'student'}
-                  onChange={handleChange}
-                  style={{ display: 'none' }}
-                />
-                <User size={16} color={formData.role === 'student' ? 'var(--primary)' : 'var(--text-muted)'} />
-                <span>Uczeń</span>
-              </label>
-
-              <label
-                style={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: '0.5rem',
-                  padding: '0.75rem',
-                  border: `2px solid ${formData.role === 'caretaker' ? 'var(--primary)' : 'var(--border-color)'}`,
-                  borderRadius: 'var(--radius-md)',
-                  cursor: 'pointer',
-                  backgroundColor: formData.role === 'caretaker' ? 'var(--primary-light)' : '#ffffff',
-                  fontSize: '0.875rem',
-                  fontWeight: 600
-                }}
-              >
-                <input
-                  type="radio"
-                  name="role"
-                  value="caretaker"
-                  checked={formData.role === 'caretaker'}
-                  onChange={handleChange}
-                  style={{ display: 'none' }}
-                />
-                <ShieldCheck size={16} color={formData.role === 'caretaker' ? 'var(--primary)' : 'var(--text-muted)'} />
-                <span>Opiekun pracowni</span>
-              </label>
+            <label className="form-label">Typ konta</label>
+            <div
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                gap: '0.6rem',
+                padding: '0.75rem',
+                border: '1px solid var(--primary-border)',
+                borderRadius: 'var(--radius-md)',
+                backgroundColor: 'var(--primary-light)',
+                fontSize: '0.875rem',
+                fontWeight: 600,
+                color: 'var(--primary)'
+              }}
+            >
+              <ShieldCheck size={16} />
+              <span>Konto Ucznia (standardowe uprawnienia)</span>
             </div>
-            <span className="form-hint">Opiekun posiada uprawnienia do zatwierdzania wniosków i zarządzania sprzętem.</span>
+            <span className="form-hint">
+              Ze względów bezpieczeństwa konta opiekunów pracowni nadaje wyłącznie administrator systemu.
+            </span>
           </div>
 
           <div className="form-group">
-            <label className="form-label">Hasło (min. 6 znaków)</label>
+            <label className="form-label">Hasło (min. 8 znaków, A-Z, a-z, 0-9)</label>
             <div style={{ position: 'relative' }}>
               <input
                 type="password"

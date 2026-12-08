@@ -10,7 +10,7 @@ export const sanitizeString = (str) => {
 export const validateRegister = (req, res, next) => {
   const { name, email, password, role } = req.body;
 
-  if (!name || typeof name !== 'string' || name.trim().length < 2) {
+  if (!name || typeof name !== 'string' || sanitizeString(name).length < 2) {
     return res.status(400).json({
       success: false,
       message: 'Imię i nazwisko musi zawierać co najmniej 2 znaki.'
@@ -18,40 +18,50 @@ export const validateRegister = (req, res, next) => {
   }
 
   const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-  if (!email || !emailRegex.test(email.trim())) {
+  if (!email || typeof email !== 'string' || !emailRegex.test(email.trim())) {
     return res.status(400).json({
       success: false,
       message: 'Podaj poprawny adres e-mail (np. jan@szkola.pl).'
     });
   }
 
-  if (!password || typeof password !== 'string' || password.length < 6) {
+  const strongPasswordRegex = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d).{8,128}$/;
+  if (!password || typeof password !== 'string' || !strongPasswordRegex.test(password)) {
     return res.status(400).json({
       success: false,
-      message: 'Hasło musi zawierać co najmniej 6 znaków.'
+      message: 'Hasło musi mieć min. 8 znaków oraz zawierać małą literę, wielką literę i cyfrę.'
     });
   }
 
-  const allowedRoles = ['student', 'caretaker'];
-  if (role && !allowedRoles.includes(role)) {
-    return res.status(400).json({
+  // Prevent privilege escalation via public registration
+  if (role && role !== 'student') {
+    return res.status(403).json({
       success: false,
-      message: 'Nieprawidłowa rola użytkownika. Dostępne: student, caretaker.'
+      message: 'Odmowa dostępu: Publiczna rejestracja pozwala utworzyć wyłącznie konto ucznia.'
     });
   }
 
   req.body.name = sanitizeString(name);
   req.body.email = email.trim().toLowerCase();
+  req.body.role = 'student';
   next();
 };
 
 export const validateLogin = (req, res, next) => {
   const { email, password } = req.body;
 
-  if (!email || !password) {
+  if (!email || typeof email !== 'string' || !password || typeof password !== 'string') {
     return res.status(400).json({
       success: false,
       message: 'Wszystkie pola (email i hasło) są wymagane.'
+    });
+  }
+
+  const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+  if (!emailRegex.test(email.trim())) {
+    return res.status(400).json({
+      success: false,
+      message: 'Podaj poprawny format adresu e-mail.'
     });
   }
 
