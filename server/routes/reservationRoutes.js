@@ -4,10 +4,15 @@ import {
   createReservation,
   cancelReservation,
   updateReservationStatus,
-  rescheduleReservation
+  rescheduleReservation,
+  addReservationComment
 } from '../controllers/reservationController.js';
 import { authenticateToken, requireRole } from '../middleware/auth.js';
-import { validateReservation, validateReservationReschedule } from '../middleware/validate.js';
+import {
+  validateReservation,
+  validateReservationReschedule,
+  validateComment
+} from '../middleware/validate.js';
 
 const router = express.Router();
 
@@ -22,6 +27,9 @@ router.post('/', validateReservation, createReservation);
 
 // PATCH /api/reservations/:id/reschedule (reschedule own reservation or caretaker reschedule)
 router.patch('/:id/reschedule', validateReservationReschedule, rescheduleReservation);
+
+// POST /api/reservations/:id/comments (add comment by reservation owner or caretaker)
+router.post('/:id/comments', validateComment, addReservationComment);
 
 // PATCH /api/reservations/:id/cancel (cancel own reservation or caretaker cancel)
 router.patch('/:id/cancel', cancelReservation);

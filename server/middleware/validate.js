@@ -145,6 +145,28 @@ export const validateReservationReschedule = (req, res, next) => {
   next();
 };
 
+export const validateComment = (req, res, next) => {
+  const { text } = req.body;
+  const sanitized = sanitizeString(text);
+
+  if (!sanitized || sanitized.length < 2) {
+    return res.status(400).json({
+      success: false,
+      message: 'Treść komentarza musi zawierać co najmniej 2 znaki.'
+    });
+  }
+
+  if (sanitized.length > 500) {
+    return res.status(400).json({
+      success: false,
+      message: 'Komentarz nie może przekraczać 500 znaków.'
+    });
+  }
+
+  req.body.text = sanitized;
+  next();
+};
+
 export const validateEquipment = (req, res, next) => {
   const { name, category, description, serialNumber, location } = req.body;
 

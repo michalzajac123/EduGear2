@@ -99,6 +99,7 @@ export const createReservation = (req, res) => {
       purpose,
       status: 'pending',
       caretakerNotes: '',
+      comments: [],
       createdAt: new Date().toISOString(),
       updatedAt: new Date().toISOString()
     };
@@ -288,6 +289,69 @@ export const rescheduleReservation = (req, res) => {
     res.status(500).json({
       success: false,
       message: 'Błąd podczas zmiany terminu rezerwacji.'
+    });
+  }
+};
+
+export const addReservationComment = (req, res) => {
+  try {
+    const { id } = req.params;
+    const { text } = req.body;
+    const user = req.user;
+    const db = readDb();
+
+    const reservation = db.reservations.find(r => r.id === id);
+    if (!reservation) {
+      return res.status(404).json({
+        success: false,
+        message: 'Rezerwacja o podanym ID nie została odnaleziona.'
+      });
+    }
+
+    // Security check: Only the reservation owner or a caretaker can comment
+    if (!canModifyReservation(reservation, user)) {
+      return res.status(403).json({
+        success: false,
+        message: 'Odmowa dostępu: Brak uprawnień do komentowania rezerwacji innego użytkownika.'
+      });
+    }
+
+    // Business rule: Cannot add comments to cancelled, rejected, or returned reservations
+    if (CLOSED_RESERVATION_STATUSES.includes(reservation.status)) {
+      return res.status(400).json({
+        success: false,
+        message: 'Nie można dodać komentarza do anulowanej, odrzuconej lub zakończonej rezerwacji.'
+      });
+    }
+
+    if (!Array.isArray(reservation.comments)) {
+      reservation.comments = [];
+    }
+
+    const newComment = {
+      id: `cmt-${Date.now()}`,
+      authorId: user.id,
+      authorName: user.name,
+      authorRole: user.role,
+      text,
+      createdAt: new Date().toISOString()
+    };
+
+    reservation.comments.push(newComment);
+    reservation.updatedAt = new Date().toISOString();
+    writeDb(db);
+
+    res.status(201).json({
+      success: true,
+      message: 'Komentarz został dodany do rezerwacji.',
+      data: reservation,
+      comment: newComment
+    });
+  } catch (error) {
+    console.error('addReservationComment error:', error);
+    res.status(500).json({
+      success: false,
+      message: 'Błąd podczas dodawania komentarza do rezerwacji.'
     });
   }
 };
