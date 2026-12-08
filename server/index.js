@@ -1,15 +1,35 @@
 import express from "express";
 import cors from "cors";
+import { PORT, CORS_ORIGINS } from "./config/env.js";
+import { securityHeaders, sanitizePrototypeKeys } from "./middleware/security.js";
+import { createIpRateLimiter } from "./middleware/rateLimit.js";
 import authRoutes from "./routes/authRoutes.js";
 import equipmentRoutes from "./routes/equipmentRoutes.js";
 import reservationRoutes from "./routes/reservationRoutes.js";
 
 const app = express();
-const PORT = Number(process.env.PORT) || 5002;
 
-// Security and utility middleware
-app.use(cors());
-app.use(express.json());
+// Hide Express fingerprint and apply defensive headers
+app.disable("x-powered-by");
+app.use(securityHeaders);
+
+// Restrict CORS to explicitly allowed frontend origins
+app.use(
+  cors({
+    origin: (origin, callback) => {
+      if (!origin || CORS_ORIGINS.includes(origin)) {
+        return callback(null, true);
+      }
+      return callback(new Error("ORIGIN_NOT_ALLOWED"));
+    },
+    methods: ["GET", "POST", "PUT", "PATCH", "DELETE"],
+    allowedHeaders: ["Content-Type", "Authorization"],
+  })
+);
+
+app.use(express.json({ limit: "10kb" }));
+app.use(sanitizePrototypeKeys);
+app.use("/api", createIpRateLimiter({ maxRequests: 150, windowMs: 60 * 1000 }));
 
 // Request logger for development
 app.use((req, res, next) => {
