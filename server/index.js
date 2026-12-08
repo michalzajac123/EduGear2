@@ -3,6 +3,7 @@ import cors from "cors";
 import { PORT, CORS_ORIGINS } from "./config/env.js";
 import { securityHeaders, sanitizePrototypeKeys } from "./middleware/security.js";
 import { createIpRateLimiter } from "./middleware/rateLimit.js";
+import { logError, logSecurityEvent } from "./utils/logger.js";
 import authRoutes from "./routes/authRoutes.js";
 import equipmentRoutes from "./routes/equipmentRoutes.js";
 import reservationRoutes from "./routes/reservationRoutes.js";
@@ -51,7 +52,7 @@ app.use("/api/auth", authRoutes);
 app.use("/api/equipment", equipmentRoutes);
 app.use("/api/reservations", reservationRoutes);
 
-// 404 handler for unknown API routes
+// 404 handler for unknown API and server routes
 app.use("/api/*", (req, res) => {
   res.status(404).json({
     success: false,
@@ -59,9 +60,38 @@ app.use("/api/*", (req, res) => {
   });
 });
 
-// Global error handler
+app.use((req, res) => {
+  res.status(404).json({
+    success: false,
+    message: "Żądany zasób nie istnieje.",
+  });
+});
+
+// Global error handler (returns safe messages without leaking stack traces)
 app.use((err, req, res, next) => {
-  console.error("Unhandled server error:", err);
+  if (err?.message === "ORIGIN_NOT_ALLOWED") {
+    logSecurityEvent("Blocked disallowed CORS origin", { origin: req.headers.origin, path: req.originalUrl });
+    return res.status(403).json({
+      success: false,
+      message: "Odmowa dostępu: Niedozwolone źródło żądania (CORS).",
+    });
+  }
+
+  if (err instanceof SyntaxError && err.status === 400 && "body" in err) {
+    return res.status(400).json({
+      success: false,
+      message: "Nieprawidłowy format danych JSON w żądaniu.",
+    });
+  }
+
+  if (err?.type === "entity.too.large") {
+    return res.status(413).json({
+      success: false,
+      message: "Przesłane żądanie przekracza dopuszczalny rozmiar danych.",
+    });
+  }
+
+  logError("Unhandled server error", err, { method: req.method, path: req.originalUrl });
   res.status(500).json({
     success: false,
     message: "Wystąpił nieoczekiwany błąd serwera.",

@@ -11,7 +11,8 @@ import { authenticateToken, requireRole } from '../middleware/auth.js';
 import {
   validateReservation,
   validateReservationReschedule,
-  validateComment
+  validateComment,
+  validateStatusUpdate
 } from '../middleware/validate.js';
 
 const router = express.Router();
@@ -35,6 +36,6 @@ router.post('/:id/comments', validateComment, addReservationComment);
 router.patch('/:id/cancel', cancelReservation);
 
 // PATCH /api/reservations/:id/status (caretaker approve/reject/return)
-router.patch('/:id/status', requireRole('caretaker'), updateReservationStatus);
+router.patch('/:id/status', requireRole('caretaker'), validateStatusUpdate, updateReservationStatus);
 
 export default router;

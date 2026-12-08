@@ -177,8 +177,18 @@ export const validateComment = (req, res, next) => {
   next();
 };
 
+const isValidHttpUrl = (value) => {
+  if (!value || typeof value !== 'string') return false;
+  try {
+    const parsed = new URL(value.trim());
+    return parsed.protocol === 'http:' || parsed.protocol === 'https:';
+  } catch {
+    return false;
+  }
+};
+
 export const validateEquipment = (req, res, next) => {
-  const { name, category, description, serialNumber, location } = req.body;
+  const { name, category, description, serialNumber, location, imageUrl } = req.body;
 
   if (!name || sanitizeString(name).length < 3) {
     return res.status(400).json({
@@ -201,10 +211,92 @@ export const validateEquipment = (req, res, next) => {
     });
   }
 
+  if (imageUrl && imageUrl.trim() && !isValidHttpUrl(imageUrl)) {
+    return res.status(400).json({
+      success: false,
+      message: 'Adres URL zdjęcia musi zaczynać się od http:// lub https://.'
+    });
+  }
+
   req.body.name = sanitizeString(name);
   req.body.category = sanitizeString(category);
   req.body.description = sanitizeString(description || '');
   req.body.serialNumber = sanitizeString(serialNumber);
   req.body.location = sanitizeString(location || 'Pracownia szkolna');
+  if (imageUrl && imageUrl.trim()) {
+    req.body.imageUrl = imageUrl.trim().substring(0, 500);
+  }
+  next();
+};
+
+export const validateEquipmentUpdate = (req, res, next) => {
+  const { name, category, description, status, location, imageUrl } = req.body;
+  const allowedStatuses = ['available', 'reserved', 'maintenance'];
+
+  if (status !== undefined && !allowedStatuses.includes(status)) {
+    return res.status(400).json({
+      success: false,
+      message: `Nieprawidłowy status sprzętu. Dozwolone: ${allowedStatuses.join(', ')}.`
+    });
+  }
+
+  if (name !== undefined) {
+    const cleanName = sanitizeString(name);
+    if (cleanName.length < 3) {
+      return res.status(400).json({
+        success: false,
+        message: 'Nazwa sprzętu musi zawierać co najmniej 3 znaki.'
+      });
+    }
+    req.body.name = cleanName;
+  }
+
+  if (category !== undefined) {
+    const cleanCategory = sanitizeString(category);
+    if (cleanCategory.length < 2) {
+      return res.status(400).json({
+        success: false,
+        message: 'Kategoria sprzętu musi zawierać co najmniej 2 znaki.'
+      });
+    }
+    req.body.category = cleanCategory;
+  }
+
+  if (description !== undefined) {
+    req.body.description = sanitizeString(description);
+  }
+
+  if (location !== undefined) {
+    req.body.location = sanitizeString(location);
+  }
+
+  if (imageUrl !== undefined && imageUrl !== '') {
+    if (!isValidHttpUrl(imageUrl)) {
+      return res.status(400).json({
+        success: false,
+        message: 'Adres URL zdjęcia musi zaczynać się od http:// lub https://.'
+      });
+    }
+    req.body.imageUrl = imageUrl.trim().substring(0, 500);
+  }
+
+  next();
+};
+
+export const validateStatusUpdate = (req, res, next) => {
+  const { status, caretakerNotes } = req.body;
+  const allowedStatuses = ['pending', 'approved', 'rejected', 'returned', 'cancelled'];
+
+  if (!status || !allowedStatuses.includes(status)) {
+    return res.status(400).json({
+      success: false,
+      message: `Nieprawidłowy status rezerwacji. Dozwolone: ${allowedStatuses.join(', ')}.`
+    });
+  }
+
+  if (caretakerNotes !== undefined) {
+    req.body.caretakerNotes = sanitizeString(caretakerNotes);
+  }
+
   next();
 };
