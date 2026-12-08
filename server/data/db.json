@@ -101,13 +101,14 @@
       "userId": "usr-1",
       "userName": "Michał Zając",
       "userEmail": "michal@edugear.pl",
-      "startDate": "2026-11-20",
-      "endDate": "2026-11-21",
+      "startDate": "2026-12-15",
+      "endDate": "2026-12-17",
       "purpose": "Piątkowe zajęcia koła multimedialnego - nagranie wywiadu szkolnego",
       "status": "approved",
-      "caretakerNotes": "Zatwierdzono. Odbiór w piątek o 9:00 w sali 104.",
-      "createdAt": "2026-11-17T10:15:00.000Z",
-      "updatedAt": "2026-11-17T11:00:00.000Z"
+      "caretakerNotes": "Zatwierdzono. Odbiór o 9:00 w sali 104.",
+      "comments": [],
+      "createdAt": "2026-12-07T10:15:00.000Z",
+      "updatedAt": "2026-12-07T11:00:00.000Z"
     },
     {
       "id": "res-2",
@@ -116,13 +117,30 @@
       "userId": "usr-2",
       "userName": "Jan Kowalski",
       "userEmail": "student@edugear.pl",
-      "startDate": "2026-11-22",
-      "endDate": "2026-11-24",
+      "startDate": "2026-12-10",
+      "endDate": "2026-12-12",
       "purpose": "Przygotowanie projektu stacji pogodowej na olimpiadę techniczną",
       "status": "pending",
       "caretakerNotes": "",
-      "createdAt": "2026-11-17T11:20:00.000Z",
-      "updatedAt": "2026-11-17T11:20:00.000Z"
+      "comments": [],
+      "createdAt": "2026-12-07T11:20:00.000Z",
+      "updatedAt": "2026-12-07T11:20:00.000Z"
+    },
+    {
+      "id": "res-3",
+      "equipmentId": "eq-1",
+      "equipmentName": "Kamera Sony Alpha A7 III",
+      "userId": "usr-2",
+      "userName": "Jan Kowalski",
+      "userEmail": "student@edugear.pl",
+      "startDate": "2026-12-20",
+      "endDate": "2026-12-22",
+      "purpose": "Nagranie reportażu ze szkolnego kiermaszu świątecznego",
+      "status": "pending",
+      "caretakerNotes": "",
+      "comments": [],
+      "createdAt": "2026-12-08T09:00:00.000Z",
+      "updatedAt": "2026-12-08T09:00:00.000Z"
     }
   ]
 }
