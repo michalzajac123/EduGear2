@@ -1,5 +1,27 @@
 import { readDb, writeDb } from '../utils/db.js';
 
+const CLOSED_RESERVATION_STATUSES = ['rejected', 'cancelled', 'returned'];
+
+const canModifyReservation = (reservation, user) =>
+  reservation.userId === user.id || user.role === 'caretaker';
+
+const findReservationConflict = (
+  reservations,
+  equipmentId,
+  startDate,
+  endDate,
+  excludeReservationId = null
+) => {
+  return reservations.find((r) => {
+    if (excludeReservationId && r.id === excludeReservationId) return false;
+    if (r.equipmentId !== equipmentId) return false;
+    if (CLOSED_RESERVATION_STATUSES.includes(r.status)) return false;
+
+    // Overlap condition: startA <= endB and endA >= startB
+    return startDate <= r.endDate && endDate >= r.startDate;
+  });
+};
+
 export const getReservations = (req, res) => {
   try {
     const db = readDb();
@@ -51,19 +73,17 @@ export const createReservation = (req, res) => {
     }
 
     // Conflict detection: check overlapping approved or pending reservations for this equipment
-    const isConflict = db.reservations.some(r => {
-      if (r.equipmentId !== equipmentId) return false;
-      if (r.status === 'rejected' || r.status === 'cancelled' || r.status === 'returned') return false;
+    const conflictingReservation = findReservationConflict(
+      db.reservations,
+      equipmentId,
+      startDate,
+      endDate
+    );
 
-      // Overlap condition: startA <= endB and endA >= startB
-      const hasOverlap = (startDate <= r.endDate && endDate >= r.startDate);
-      return hasOverlap;
-    });
-
-    if (isConflict) {
+    if (conflictingReservation) {
       return res.status(409).json({
         success: false,
-        message: 'Konflikt terminów: Sprzęt jest już zarezerwowany w wybranym przedziale czasowym.'
+        message: `Konflikt terminów: Sprzęt jest już zarezerwowany w terminie ${conflictingReservation.startDate} – ${conflictingReservation.endDate}.`
       });
     }
 
@@ -115,7 +135,7 @@ export const cancelReservation = (req, res) => {
     }
 
     // Security check: Only the reservation owner or a caretaker can cancel it!
-    if (reservation.userId !== user.id && user.role !== 'caretaker') {
+    if (!canModifyReservation(reservation, user)) {
       return res.status(403).json({
         success: false,
         message: 'Odmowa dostępu: Brak uprawnień do anulowania rezerwacji innego użytkownika.'
@@ -194,6 +214,80 @@ export const updateReservationStatus = (req, res) => {
     res.status(500).json({
       success: false,
       message: 'Błąd podczas aktualizacji statusu rezerwacji.'
+    });
+  }
+};
+
+export const rescheduleReservation = (req, res) => {
+  try {
+    const { id } = req.params;
+    const { startDate, endDate, purpose } = req.body;
+    const user = req.user;
+    const db = readDb();
+
+    const reservation = db.reservations.find(r => r.id === id);
+    if (!reservation) {
+      return res.status(404).json({
+        success: false,
+        message: 'Rezerwacja o podanym ID nie została odnaleziona.'
+      });
+    }
+
+    // Security check: Only the reservation owner or a caretaker can reschedule it
+    if (!canModifyReservation(reservation, user)) {
+      return res.status(403).json({
+        success: false,
+        message: 'Odmowa dostępu: Brak uprawnień do zmiany terminu rezerwacji innego użytkownika.'
+      });
+    }
+
+    if (CLOSED_RESERVATION_STATUSES.includes(reservation.status)) {
+      return res.status(400).json({
+        success: false,
+        message: 'Nie można zmienić terminu anulowanej, odrzuconej lub zakończonej rezerwacji.'
+      });
+    }
+
+    const equipment = db.equipment.find(e => e.id === reservation.equipmentId);
+    if (equipment && equipment.status === 'maintenance') {
+      return res.status(400).json({
+        success: false,
+        message: 'Nie można zmienić terminu rezerwacji, ponieważ sprzęt znajduje się obecnie w serwisie.'
+      });
+    }
+
+    // Business rule: Reservations of the same equipment cannot overlap
+    const conflictingReservation = findReservationConflict(
+      db.reservations,
+      reservation.equipmentId,
+      startDate,
+      endDate,
+      reservation.id
+    );
+
+    if (conflictingReservation) {
+      return res.status(409).json({
+        success: false,
+        message: `Konflikt terminów: Sprzęt „${reservation.equipmentName}” jest już zarezerwowany w terminie ${conflictingReservation.startDate} – ${conflictingReservation.endDate}. Dotychczasowy termin (${reservation.startDate} – ${reservation.endDate}) został zachowany.`
+      });
+    }
+
+    reservation.startDate = startDate;
+    reservation.endDate = endDate;
+    reservation.purpose = purpose;
+    reservation.updatedAt = new Date().toISOString();
+    writeDb(db);
+
+    res.json({
+      success: true,
+      message: 'Termin rezerwacji został pomyślnie zaktualizowany.',
+      data: reservation
+    });
+  } catch (error) {
+    console.error('rescheduleReservation error:', error);
+    res.status(500).json({
+      success: false,
+      message: 'Błąd podczas zmiany terminu rezerwacji.'
     });
   }
 };

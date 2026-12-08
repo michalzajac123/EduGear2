@@ -59,67 +59,89 @@ export const validateLogin = (req, res, next) => {
   next();
 };
 
-export const validateReservation = (req, res, next) => {
-  const { equipmentId, startDate, endDate, purpose } = req.body;
+const getLocalTodayStr = () => {
+  const now = new Date();
+  const year = now.getFullYear();
+  const month = String(now.getMonth() + 1).padStart(2, '0');
+  const day = String(now.getDate()).padStart(2, '0');
+  return `${year}-${month}-${day}`;
+};
 
-  if (!equipmentId) {
+const validateReservationFields = (req, res) => {
+  const { startDate, endDate, purpose } = req.body;
+  const dateRegex = /^\d{4}-\d{2}-\d{2}$/;
+
+  if (!startDate || !dateRegex.test(startDate)) {
+    res.status(400).json({
+      success: false,
+      message: 'Niepoprawny format daty początkowej (oczekiwany: RRRR-MM-DD).'
+    });
+    return false;
+  }
+
+  if (!endDate || !dateRegex.test(endDate)) {
+    res.status(400).json({
+      success: false,
+      message: 'Niepoprawny format daty końcowej (oczekiwany: RRRR-MM-DD).'
+    });
+    return false;
+  }
+
+  const start = new Date(`${startDate}T00:00:00`);
+  const end = new Date(`${endDate}T00:00:00`);
+
+  if (isNaN(start.getTime()) || isNaN(end.getTime())) {
+    res.status(400).json({
+      success: false,
+      message: 'Podano nieprawidłową datę.'
+    });
+    return false;
+  }
+
+  // Security check: Start date cannot be before today
+  if (startDate < getLocalTodayStr()) {
+    res.status(400).json({
+      success: false,
+      message: 'Data początkowa nie może być wcześniejsza niż dzisiejsza.'
+    });
+    return false;
+  }
+
+  // Security check: End date cannot be before start date
+  if (endDate < startDate) {
+    res.status(400).json({
+      success: false,
+      message: 'Błąd walidacji: Data końcowa nie może być wcześniejsza niż data początkowa.'
+    });
+    return false;
+  }
+
+  if (!purpose || sanitizeString(purpose).length < 5) {
+    res.status(400).json({
+      success: false,
+      message: 'Cel rezerwacji musi zawierać co najmniej 5 znaków.'
+    });
+    return false;
+  }
+
+  req.body.purpose = sanitizeString(purpose);
+  return true;
+};
+
+export const validateReservation = (req, res, next) => {
+  if (!req.body.equipmentId) {
     return res.status(400).json({
       success: false,
       message: 'Wybierz sprzęt do rezerwacji.'
     });
   }
 
-  const dateRegex = /^\d{4}-\d{2}-\d{2}$/;
-  if (!startDate || !dateRegex.test(startDate)) {
-    return res.status(400).json({
-      success: false,
-      message: 'Niepoprawny format daty początkowej (oczekiwany: RRRR-MM-DD).'
-    });
-  }
+  if (!validateReservationFields(req, res)) return;
+  next();
+};
 
-  if (!endDate || !dateRegex.test(endDate)) {
-    return res.status(400).json({
-      success: false,
-      message: 'Niepoprawny format daty końcowej (oczekiwany: RRRR-MM-DD).'
-    });
-  }
-
-  const start = new Date(startDate);
-  const end = new Date(endDate);
-  const today = new Date();
-  today.setHours(0, 0, 0, 0);
-
-  if (isNaN(start.getTime()) || isNaN(end.getTime())) {
-    return res.status(400).json({
-      success: false,
-      message: 'Podano nieprawidłową datę.'
-    });
-  }
-
-  // Security check: Start date cannot be before today
-  if (start < today) {
-    return res.status(400).json({
-      success: false,
-      message: 'Data początkowa nie może być wcześniejsza niż dzisiejsza.'
-    });
-  }
-
-  // Security check: End date cannot be before start date
-  if (end < start) {
-    return res.status(400).json({
-      success: false,
-      message: 'Błąd walidacji: Data końcowa nie może być wcześniejsza niż data początkowa.'
-    });
-  }
-
-  if (!purpose || sanitizeString(purpose).length < 5) {
-    return res.status(400).json({
-      success: false,
-      message: 'Cel rezerwacji musi zawierać co najmniej 5 znaków.'
-    });
-  }
-
-  req.body.purpose = sanitizeString(purpose);
+export const validateReservationReschedule = (req, res, next) => {
+  if (!validateReservationFields(req, res)) return;
   next();
 };
 
