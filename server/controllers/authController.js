@@ -1,7 +1,19 @@
 import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
 import { readDb, writeDb } from '../utils/db.js';
-import { JWT_SECRET } from '../middleware/auth.js';
+import { JWT_SECRET } from '../config/env.js';
+
+const signUserToken = (user) =>
+  jwt.sign(
+    {
+      id: user.id,
+      name: user.name,
+      email: user.email,
+      role: user.role
+    },
+    JWT_SECRET,
+    { algorithm: 'HS256', expiresIn: '24h' }
+  );
 
 export const register = async (req, res) => {
   try {
@@ -34,16 +46,7 @@ export const register = async (req, res) => {
     writeDb(db);
 
     // Generate JWT token
-    const token = jwt.sign(
-      {
-        id: newUser.id,
-        name: newUser.name,
-        email: newUser.email,
-        role: newUser.role
-      },
-      JWT_SECRET,
-      { expiresIn: '24h' }
-    );
+    const token = signUserToken(newUser);
 
     // Return safe user object (excluding password hash)
     const safeUser = {
@@ -91,16 +94,7 @@ export const login = async (req, res) => {
       });
     }
 
-    const token = jwt.sign(
-      {
-        id: user.id,
-        name: user.name,
-        email: user.email,
-        role: user.role
-      },
-      JWT_SECRET,
-      { expiresIn: '24h' }
-    );
+    const token = signUserToken(user);
 
     const safeUser = {
       id: user.id,
