@@ -2,6 +2,7 @@ import { useState, useEffect, useCallback } from 'react';
 import { useAuth } from '../context/AuthContext';
 import { useNotification } from '../context/NotificationContext';
 import { reservationService } from '../services/reservationService';
+import RescheduleModal from '../components/reservations/RescheduleModal';
 import {
   CalendarCheck,
   Calendar,
@@ -22,6 +23,7 @@ export default function MyReservationsPage({ onNavigate }) {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [cancellingId, setCancellingId] = useState(null);
+  const [editingReservation, setEditingReservation] = useState(null);
 
   const fetchReservations = useCallback(async () => {
     try {
@@ -192,7 +194,15 @@ export default function MyReservationsPage({ onNavigate }) {
                 )}
 
                 {canCancel && (
-                  <div style={{ display: 'flex', justifyContent: 'flex-end', borderTop: '1px solid var(--border-color)', paddingTop: '1rem' }}>
+                  <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '0.75rem', flexWrap: 'wrap', borderTop: '1px solid var(--border-color)', paddingTop: '1rem' }}>
+                    <button
+                      type="button"
+                      className="btn btn-secondary btn-sm"
+                      onClick={() => setEditingReservation(res)}
+                    >
+                      <Calendar size={14} />
+                      Zmień termin
+                    </button>
                     <button
                       type="button"
                       className="btn btn-danger btn-sm"
@@ -208,6 +218,17 @@ export default function MyReservationsPage({ onNavigate }) {
           })}
         </div>
       )}
+
+      <RescheduleModal
+        isOpen={Boolean(editingReservation)}
+        onClose={() => setEditingReservation(null)}
+        reservation={editingReservation}
+        onSuccess={(updated) => {
+          setReservations((prev) =>
+            prev.map((item) => (item.id === updated.id ? updated : item))
+          );
+        }}
+      />
     </div>
   );
 }

@@ -18,6 +18,20 @@ export const reservationService = {
     });
   },
 
+  async rescheduleReservation(id, reservationData) {
+    return await apiRequest(`/reservations/${id}/reschedule`, {
+      method: 'PATCH',
+      body: JSON.stringify(reservationData)
+    });
+  },
+
+  async addComment(id, text) {
+    return await apiRequest(`/reservations/${id}/comments`, {
+      method: 'POST',
+      body: JSON.stringify({ text })
+    });
+  },
+
   async updateReservationStatus(id, status, caretakerNotes = '') {
     return await apiRequest(`/reservations/${id}/status`, {
       method: 'PATCH',
