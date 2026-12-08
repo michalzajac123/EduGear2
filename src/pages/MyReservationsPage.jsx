@@ -3,6 +3,7 @@ import { useAuth } from '../context/AuthContext';
 import { useNotification } from '../context/NotificationContext';
 import { reservationService } from '../services/reservationService';
 import RescheduleModal from '../components/reservations/RescheduleModal';
+import ReservationComments from '../components/reservations/ReservationComments';
 import {
   CalendarCheck,
   Calendar,
@@ -192,6 +193,15 @@ export default function MyReservationsPage({ onNavigate }) {
                     </div>
                   </div>
                 )}
+
+                <ReservationComments
+                  reservation={res}
+                  onCommentAdded={(updated) => {
+                    setReservations((prev) =>
+                      prev.map((item) => (item.id === updated.id ? updated : item))
+                    );
+                  }}
+                />
 
                 {canCancel && (
                   <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '0.75rem', flexWrap: 'wrap', borderTop: '1px solid var(--border-color)', paddingTop: '1rem' }}>

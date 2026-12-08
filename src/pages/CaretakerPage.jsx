@@ -4,6 +4,7 @@ import { useNotification } from '../context/NotificationContext';
 import { reservationService } from '../services/reservationService';
 import { equipmentService } from '../services/equipmentService';
 import Modal from '../components/common/Modal';
+import ReservationComments from '../components/reservations/ReservationComments';
 import {
   ShieldCheck,
   CheckCircle,
@@ -269,6 +270,15 @@ export default function CaretakerPage() {
                     <strong>Notatka dla ucznia:</strong> {res.caretakerNotes}
                   </div>
                 )}
+
+                <ReservationComments
+                  reservation={res}
+                  onCommentAdded={(updated) => {
+                    setReservations((prev) =>
+                      prev.map((item) => (item.id === updated.id ? updated : item))
+                    );
+                  }}
+                />
 
                 {/* Caretaker actions */}
                 <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem', justifyContent: 'flex-end', borderTop: '1px solid var(--border-color)', paddingTop: '1rem' }}>
