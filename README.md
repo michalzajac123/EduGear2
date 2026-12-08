@@ -3,7 +3,7 @@
 ## 1. Nazwa i autorzy
 * **Nazwa projektu:** EduGear – System Rezerwacji Sprzętu Szkolnego
 * **Autor:** Michał Zając
-* **Repozytorium GitHub:** [https://github.com/michalzajac123/EduGear](https://github.com/michalzajac123/EduGear)
+* **Repozytorium GitHub:** [https://github.com/michalzajac123/EduGear2](https://github.com/michalzajac123/EduGear2)
 
 ---
 
@@ -34,6 +34,8 @@ Aplikacja jest dedykowana społeczności szkolnej (uczniom oraz opiekunom pracow
 
 4. **Zarządzanie własnymi rezerwacjami (Widok Ucznia):**
    * Lista złożonych rezerwacji z czytelnymi statusami (*Oczekuje*, *Zatwierdzona*, *Odrzucona*, *Anulowana*, *Zwrócona*).
+   * **Zmiana terminu i celu rezerwacji (`PATCH /api/reservations/:id/reschedule`):** Edycja dat aktywnej rezerwacji z walidacją kolizji terminów tego samego sprzętu po stronie serwera i weryfikacją uprawnień.
+   * **Komentarze do rezerwacji (`POST /api/reservations/:id/comments`):** Wątek komentarzy między uczniem a opiekunem dla aktywnych rezerwacji (z blokadą dodawania komentarzy do anulowanych, odrzuconych i zwróconych rezerwacji).
    * Możliwość odwołania/anulowania własnej aktywnej rezerwacji przez ucznia.
    * Podgląd uwag i instrukcji odbioru wystawionych przez opiekuna pracowni.
 
